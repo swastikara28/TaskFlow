@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TaskFlow — Dashboard (Single File)</title>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+  /* ===== Reset & base ===== */
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0f1724;
+    --card:#0b1220;
+    --accent1:linear-gradient(135deg,#667eea,#764ba2);
+    --accent2:linear-gradient(135deg,#ff7a45,#ffcc42);
+    --glass: rgba(255,255,255,0.04);
+    --muted:#94a3b8;
+  }
+  html,body{height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;color:#e6eef8;background:
+    radial-gradient(1200px 600px at 10% 10%, rgba(103,65,223,0.12), transparent 12%),
+    radial-gradient(1000px 500px at 90% 80%, rgba(0,200,150,0.06), transparent 12%),
+    linear-gradient(180deg,#071226 0%, #071827 50%, #071227 100%);
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
+
+  /* ===== Layout ===== */
+  .app { min-height:100vh; display:flex; flex-direction:column; }
+  header.topbar{
+    height:72px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 28px; backdrop-filter: blur(6px); background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));
+    border-bottom:1px solid rgba(255,255,255,0.02);
+    position:sticky; top:0; z-index:40;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand .logo {
+    width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#6b46ff,#b5179e); box-shadow: 0 6px 24px rgba(107,70,255,0.12);
+    font-weight:800;color:white;font-size:18px;
+  }
+  .brand h1{font-size:20px;color:#f8fafc;letter-spacing:0.6px}
+  nav.navlinks{display:flex;gap:10px;align-items:center}
+  nav.navlinks a{color:var(--muted);padding:8px 12px;border-radius:8px;font-weight:600}
+  nav.navlinks a.active{color:white;background:rgba(255,255,255,0.03);box-shadow:0 6px 18px rgba(0,0,0,0.4)}
+  nav.navlinks a:hover{color:white;transform:translateY(-2px)}
+
+  .page-wrap{flex:1;display:flex;gap:28px;padding:28px;max-width:1200px;margin:0 auto;width:100%;}
+  .sidebar{width:260px;min-width:220px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:18px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+  .main { flex:1; display:flex; flex-direction:column; gap:20px; }
+
+  /* ===== Login screen ===== */
+  .login-screen{min-height:calc(100vh - 72px);display:flex;align-items:center;justify-content:center;padding:28px}
+  .login-card{
+    width:920px;max-width:95%;display:flex;border-radius:16px;overflow:hidden;
+    box-shadow: 0 20px 80px rgba(100, 117, 189, 0.7);
+  }
+  .login-left{
+    flex:1;padding:36px 42px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255, 255, 255, 0.02));
+    display:flex;flex-direction:column;gap:18px;
+  }
+  .login-left h2{font-size:28px;color:#fff}
+  .login-left p{color:var(--muted);max-width:400px;line-height:1.45}
+  .feature-row{display:flex;gap:12px;align-items:flex-start}
+  .feature-bullet{width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:center;font-size:18px}
+  .demo-box{background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);color:var(--muted);}
+
+  .login-right{width:380px;padding:28px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));display:flex;flex-direction:column;gap:14px;align-items:stretch}
+  .glass{background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.03)}
+  label{font-size:13px;color:var(--muted);margin-bottom:6px;display:block}
+  input[type="text"], input[type="password"]{
+    padding:12px;border-radius:10px;border:none;background:rgba(255,255,255,0.02);color:#fff;outline:none;border:1px solid rgba(255,255,255,0.02)
+  }
+  .btn{padding:12px 14px;border-radius:12px;border:none;font-weight:700;cursor:pointer}
+  .btn-primary{background:linear-gradient(90deg,#6b46ff,#ff6b6b);color:#fff;box-shadow:0 12px 30px rgba(113, 101, 160, 0.485)}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* ===== Sidebar content ===== */
+  .profile-small{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+  .avatar-sm{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#ffd6e0,#ff6b6b);display:flex;align-items:center;justify-content:center;color:#111;font-weight:700}
+  .quick-stats{display:grid;grid-template-columns:repeat(1,1fr);gap:12px;margin-top:12px}
+  .quick-card{padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02))}
+
+  /* ===== Main content cards ===== */
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+  .stat-card{padding:18px;border-radius:12px;color:#fff;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+  .stat-card .label{opacity:0.9;font-size:13px}
+  .stat-card .num{font-size:22px;font-weight:800}
+
+  .content-split{display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start}
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:12px;box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+
+  .recent-list{display:flex;flex-direction:column;gap:10px}
+  .task-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.02)}
+  .badge-high{background:linear-gradient(90deg,#ff4d4f,#ff7a7a);color:white;padding:6px 10px;border-radius:999px;font-weight:700}
+  .badge-med{background:linear-gradient(90deg,#ffd43b,#ffb86b);color:#111;padding:6px 10px;border-radius:999px;font-weight:700}
+  .badge-low{background:linear-gradient(90deg,#68d391,#34c38f);color:#05231a;padding:6px 10px;border-radius:999px;font-weight:700}
+
+  /* ===== Projects grid ===== */
+  .projects-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .project-card{border-radius:12px;padding:14px;transition:transform .18s ease, box-shadow .18s ease;background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.02)}
+  .project-card:hover{transform:translateY(-8px);box-shadow:0 20px 40px rgba(2,6,23,0.6)}
+  .project-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .progress-bar{height:10px;background:rgba(255,255,255,0.02);border-radius:8px;overflow:hidden;margin-top:10px}
+  .progress-inner{height:100%;border-radius:8px;background:linear-gradient(90deg,#6b46ff,#ff6b6b)}
+
+  .avatars{display:flex;gap:8px;margin-top:10px}
+  .avatar-circle{width:40px;height:40px;border-radius:50%;background:#0b1220;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.04);font-weight:700;color:#fff}
+
+  /* ===== Team grid ===== */
+  .team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .member-card{padding:16px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:8px;background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.02);transition:transform .18s}
+  .member-card:hover{transform:translateY(-8px)}
+  .member-pic{width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,#f6d365,#fda085);display:flex;align-items:center;justify-content:center;font-weight:800;color:#111;font-size:20px;box-shadow:0 10px 30px rgba(0,0,0,0.35)}
+  .skill-tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+  .tag{padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.02);font-weight:700;color:var(--muted);font-size:12px}
+
+  /* ===== Footer small ===== */
+  footer.app-footer{padding:18px;text-align:center;color:var(--muted);font-size:13px}
+
+  /* ===== Responsive ===== */
+  @media (max-width:1000px){
+    .page-wrap{padding:18px;flex-direction:column}
+    .sidebar{width:100%;min-width:unset;order:2}
+    .content-split{grid-template-columns:1fr}
+    .main{order:1}
+    .login-card{flex-direction:column}
+    .login-right{width:100%}
+  }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- TOPBAR (hidden on login) -->
+    <header class="topbar" id="topbar" style="display:none">
+      <div class="brand">
+        <div class="logo">TF</div>
+        <h1>TaskFlow</h1>
+      </div>
+      <nav class="navlinks" id="navlinks">
+        <a href="#" class="nav-link active" data-view="dashboard" onclick="navigate('dashboard', event)">Dashboard</a>
+        <a href="#" class="nav-link" data-view="projects" onclick="navigate('projects', event)">Projects</a>
+        <a href="#" class="nav-link" data-view="team" onclick="navigate('team', event)">Team</a>
+        <a href="#" onclick="logout()" style="color:#ffb86b;font-weight:700">Logout</a>
+      </nav>
+    </header>
+
+    <!-- LOGIN SCREEN -->
+    <section id="view-login" class="login-screen">
+      <div class="login-card">
+        <div class="login-left">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="logo" style="width:64px;height:64px;font-size:20px">TF</div>
+            <div>
+              <h2>TaskFlow — Team Collaboration</h2>
+              <p>Organize tasks, track progress, and collaborate with your team — all in one beautiful workspace.</p>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:grid;gap:12px">
+            <div class="feature-row">
+              <div class="feature-bullet">💬</div>
+              <div>
+                <strong>Realtime chat</strong>
+                <div class="muted">Quick feedback & updates inside tasks.</div>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-bullet">📊</div>
+              <div>
+                <strong>Insights & reports</strong>
+                <div class="muted">Visual dashboards for performance tracking.</div>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-bullet">⚡</div>
+              <div>
+                <strong>Smart automation</strong>
+                <div class="muted">Automate routine workflows and reminders.</div>
+              </div>
+            </div>
+
+            <div class="demo-box">
+              <strong style="color:#c6f6d5">Demo credentials</strong>
+              <div class="muted" style="margin-top:8px">Username: <code style="color:#fff">admin</code> · Password: <code style="color:#fff">password123</code></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="login-right">
+          <div class="glass">
+            <h3 style="margin-bottom:6px">Welcome back</h3>
+            <div class="muted" style="margin-bottom:12px">Sign in to your TaskFlow workspace</div>
+
+            <div style="margin-bottom:8px">
+              <label>Username</label>
+              <input id="loginUser" type="text" placeholder="admin" value="">
+            </div>
+            <div style="margin-bottom:8px">
+              <label>Password</label>
+              <input id="loginPass" type="password" placeholder="password123" value="">
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+              <label style="display:flex;align-items:center;gap:8px;color:var(--muted)">
+                <input id="rememberChk" type="checkbox"> <span style="font-weight:700;color:#fff">Remember</span>
+              </label>
+              <a href="#" class="muted" style="margin-left:auto">Forgot password?</a>
+            </div>
+
+            <button class="btn btn-primary" onclick="attemptLogin()">Sign in</button>
+            <div style="margin-top:10px" class="muted">Don't have an account? <a href="#" style="color:#fff">Contact admin</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- APP PAGES -->
+    <main class="page-wrap" id="app" style="display:none">
+
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div class="profile-small">
+          <div class="avatar-sm">A</div>
+          <div>
+            <div style="font-weight:800" id="sidebarName">Admin</div>
+            <div class="muted" id="sidebarRole">Product Manager</div>
+          </div>
+        </div>
+
+        <div class="quick-stats">
+          <div class="quick-card">
+            <div style="font-size:13px;color:var(--muted)">Notifications</div>
+            <div style="font-weight:800;margin-top:6px">3</div>
+          </div>
+          <div class="quick-card">
+            <div style="font-size:13px;color:var(--muted)">Upcoming</div>
+            <div style="font-weight:800;margin-top:6px">2 deadlines</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px">
+          <div class="muted" style="font-size:13px;margin-bottom:8px">Workspace</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn" onclick="navigate('dashboard', event)" style="text-align:left;background:transparent;color:var(--muted)">🏠 Overview</button>
+            <button class="btn" onclick="navigate('projects', event)" style="text-align:left;background:transparent;color:var(--muted)">📁 Projects</button>
+            <button class="btn" onclick="navigate('team', event)" style="text-align:left;background:transparent;color:var(--muted)">👥 Team</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAIN COLUMN -->
+      <section class="main">
+        <!-- DASHBOARD -->
+        <section id="view-dashboard" style="display:none" class="view">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+            <div>
+              <h2 style="margin-bottom:6px">Welcome back, <span id="greetingName">Admin</span> 👋</h2>
+              <div class="muted">Here's a summary of your teams and projects today.</div>
+            </div>
+            <div style="display:flex;gap:10px">
+              <button class="btn" onclick="navigate('projects', event)">+ New Project</button>
+            </div>
+          </div>
+
+          <div class="cards-grid" style="margin-top:14px">
+            <div class="stat-card" style="background:linear-gradient(90deg,#667eea,#764ba2)">
+              <div class="label">Active Projects</div>
+              <div class="num">8</div>
+            </div>
+            <div class="stat-card" style="background:linear-gradient(90deg,#12b886,#2ecc71)">
+              <div class="label">Tasks Completed</div>
+              <div class="num">124</div>
+            </div>
+            <div class="stat-card" style="background:linear-gradient(90deg,#ff7a45,#ffcc42)">
+              <div class="label">Team Members</div>
+              <div class="num">24</div>
+            </div>
+            <div class="stat-card" style="background:linear-gradient(90deg,#7f5af0,#c084fc)">
+              <div class="label">Pending Tasks</div>
+              <div class="num">12</div>
+            </div>
+          </div>
+
+          <div class="content-split" style="margin-top:18px">
+            <div>
+              <div class="panel">
+                <strong style="display:flex;justify-content:space-between;align-items:center">Tasks Overview <span class="muted">Last 7 days</span></strong>
+                <canvas id="barChart" style="margin-top:12px;max-height:260px"></canvas>
+              </div>
+
+              <div class="panel" style="margin-top:12px">
+                <strong style="display:flex;justify-content:space-between;align-items:center">Recent Tasks <span class="muted">Your team's latest</span></strong>
+                <div class="recent-list" style="margin-top:12px">
+                  <div class="task-item">
+                    <div><strong>Design homepage mockup</strong><div class="muted">Website Redesign · Sarah</div></div>
+                    <div><span class="badge-high">High</span></div>
+                  </div>
+                  <div class="task-item">
+                    <div><strong>Setup CI pipeline</strong><div class="muted">Engineering · Mike</div></div>
+                    <div><span class="badge-med">Medium</span></div>
+                  </div>
+                  <div class="task-item">
+                    <div><strong>Prepare launch deck</strong><div class="muted">Marketing · Lisa</div></div>
+                    <div><span class="badge-low">Low</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <aside>
+              <div class="panel">
+                <strong>Task Status</strong>
+                <canvas id="pieChart" style="margin-top:12px;max-height:220px"></canvas>
+              </div>
+
+              <div class="panel" style="margin-top:12px">
+                <strong>Quick Links</strong>
+                <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+                  <button class="btn">Create Task</button>
+                  <button class="btn">Invite Member</button>
+                  <button class="btn">Export Report</button>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- PROJECTS -->
+        <section id="view-projects" style="display:none" class="view">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <h2>Projects</h2>
+              <div class="muted">Manage and track progress across projects</div>
+            </div>
+            <div style="display:flex;gap:10px">
+              <input placeholder="Search projects..." style="padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.02);color:#fff">
+              <button class="btn btn-primary" onclick="createProject()">+ New Project</button>
+            </div>
+          </div>
+
+          <div style="margin-top:14px" class="projects-grid">
+            <!-- Project 1 -->
+            <div class="project-card">
+              <div class="project-top">
+                <strong>Website Redesign</strong>
+                <div style="font-size:13px;background:rgba(255,255,255,0.02);padding:6px 10px;border-radius:999px;color:#ffdede">In Progress</div>
+              </div>
+              <div class="muted" style="margin-top:8px">Due Dec 15 · 4 members</div>
+              <div class="progress-bar"><div class="progress-inner" style="width:76%"></div></div>
+              <div class="avatars">
+                <div class="avatar-circle">S</div>
+                <div class="avatar-circle">M</div>
+                <div class="avatar-circle">L</div>
+              </div>
+            </div>
+
+            <!-- Project 2 -->
+            <div class="project-card">
+              <div class="project-top">
+                <strong>Mobile App</strong>
+                <div style="font-size:13px;background:rgba(255,255,255,0.02);padding:6px 10px;border-radius:999px;color:#d1ffd6">Planning</div>
+              </div>
+              <div class="muted" style="margin-top:8px">Due Jan 20 · 6 members</div>
+              <div class="progress-bar"><div class="progress-inner" style="width:32%"></div></div>
+              <div class="avatars">
+                <div class="avatar-circle">A</div>
+                <div class="avatar-circle">J</div>
+              </div>
+            </div>
+
+            <!-- Project 3 -->
+            <div class="project-card">
+              <div class="project-top">
+                <strong>Marketing Campaign</strong>
+                <div style="font-size:13px;background:rgba(255,255,255,0.02);padding:6px 10px;border-radius:999px;color:#caffee">Review</div>
+              </div>
+              <div class="muted" style="margin-top:8px">Due Dec 02 · 3 members</div>
+              <div class="progress-bar"><div class="progress-inner" style="width:92%"></div></div>
+              <div class="avatars">
+                <div class="avatar-circle">K</div>
+                <div class="avatar-circle">R</div>
+                <div class="avatar-circle">T</div>
+              </div>
+            </div>
+
+            <!-- Project 4 -->
+            <div class="project-card">
+              <div class="project-top">
+                <strong>Customer Portal</strong>
+                <div style="font-size:13px;background:rgba(255,255,255,0.02);padding:6px 10px;border-radius:999px;color:#ffdede">In Progress</div>
+              </div>
+              <div class="muted" style="margin-top:8px">Due Feb 12 · 5 members</div>
+              <div class="progress-bar"><div class="progress-inner" style="width:48%"></div></div>
+              <div class="avatars">
+                <div class="avatar-circle">D</div>
+                <div class="avatar-circle">P</div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- TEAM -->
+        <section id="view-team" style="display:none" class="view">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <h2>Team</h2>
+              <div class="muted">Manage members, roles and availability</div>
+            </div>
+            <div>
+              <button class="btn btn-primary" onclick="inviteMember()">+ Invite</button>
+            </div>
+          </div>
+
+          <div style="margin-top:14px" class="team-grid">
+            <div class="member-card">
+              <div class="member-pic">SC</div>
+              <strong>Sarah Chen</strong>
+              <div class="muted">Senior Frontend Engineer</div>
+              <div class="skill-tags">
+                <div class="tag">React</div>
+                <div class="tag">TypeScript</div>
+                <div class="tag">Design</div>
+              </div>
+              <div style="margin-top:8px"><button class="btn">Message</button></div>
+            </div>
+
+            <div class="member-card">
+              <div class="member-pic">MJ</div>
+              <strong>Mike Johnson</strong>
+              <div class="muted">Backend Engineer</div>
+              <div class="skill-tags">
+                <div class="tag">Node</div>
+                <div class="tag">Databases</div>
+                <div class="tag">AWS</div>
+              </div>
+              <div style="margin-top:8px"><button class="btn">Message</button></div>
+            </div>
+
+            <div class="member-card">
+              <div class="member-pic">LW</div>
+              <strong>Lisa Wang</strong>
+              <div class="muted">Marketing Manager</div>
+              <div class="skill-tags">
+                <div class="tag">SEO</div>
+                <div class="tag">Content</div>
+              </div>
+              <div style="margin-top:8px"><button class="btn">Message</button></div>
+            </div>
+
+            <div class="member-card">
+              <div class="member-pic">DP</div>
+              <strong>David Park</strong>
+              <div class="muted">DevOps</div>
+              <div class="skill-tags">
+                <div class="tag">Kubernetes</div>
+                <div class="tag">CI/CD</div>
+              </div>
+              <div style="margin-top:8px"><button class="btn">Message</button></div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="app-footer">© 2025 TaskFlow — Built for your startup demo</footer>
+      </section>
+    </main>
+
+  </div>
+
+<script>
+/* ===== App State & Navigation ===== */
+function showTopbar(show){
+  document.getElementById('topbar').style.display = show ? 'flex' : 'none';
+}
+function navigate(view, e){
+  if(e) e.preventDefault();
+  const views = ['dashboard','projects','team'];
+  views.forEach(v=>{
+    const el = document.getElementById('view-'+v);
+    if(el) el.style.display = (v===view) ? 'block' : 'none';
+  });
+  // update nav active
+  document.querySelectorAll('.nav-link').forEach(a=> a.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(a=>{
+    if(a.dataset.view===view) a.classList.add('active');
+  });
+  // refresh charts if needed
+  if(view==='dashboard') { if(window.barChart) window.barChart.resize(); if(window.pieChart) window.pieChart.resize(); }
+}
+
+/* ===== Login ===== */
+function attemptLogin(){
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  if(u==='admin' && p==='password123'){
+    localStorage.setItem('taskflow_user', u);
+    bootApp();
+  } else {
+    alert('Invalid credentials. Use: admin / password123');
+  }
+}
+function bootApp(){
+  // show app & topbar
+  document.getElementById('view-login').style.display='none';
+  document.getElementById('app').style.display='block';
+  showTopbar(true);
+  const name = localStorage.getItem('taskflow_user') || 'Admin';
+  document.getElementById('greetingName').textContent = name;
+  document.getElementById('sidebarName').textContent = name;
+  document.getElementById('sidebarRole').textContent = 'Product Manager';
+  // default view
+  navigate('dashboard');
+  // build charts
+  buildCharts();
+}
+function logout(){
+  localStorage.removeItem('taskflow_user');
+  document.getElementById('app').style.display='none';
+  document.getElementById('view-login').style.display='flex';
+  showTopbar(false);
+}
+
+/* ===== Charts with Chart.js ===== */
+function buildCharts(){
+  // bar chart (tasks per project)
+  const ctx = document.getElementById('barChart').getContext('2d');
+  if(window.barChart) window.barChart.destroy();
+  window.barChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels:['Website','Mobile','Marketing','Portal','API'],
+      datasets:[{
+        label:'Tasks completed',
+        data:[12,9,20,6,8],
+        backgroundColor:[
+          'rgba(103,65,223,0.9)',
+          'rgba(59,130,246,0.9)',
+          'rgba(245,158,11,0.9)',
+          'rgba(16,185,129,0.9)',
+          'rgba(236,72,153,0.9)'
+        ],
+        borderRadius:6
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#cbd5e1'}},
+        y:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#cbd5e1'}}
+      }
+    }
+  });
+
+  // pie chart (status)
+  const ctx2 = document.getElementById('pieChart').getContext('2d');
+  if(window.pieChart) window.pieChart.destroy();
+  window.pieChart = new Chart(ctx2, {
+    type:'doughnut',
+    data:{
+      labels:['Completed','In Progress','Pending'],
+      datasets:[{
+        data:[60,30,10],
+        backgroundColor:['#10b981','#7c3aed','#f97316']
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{position:'bottom',labels:{color:'#cbd5e1'}}},
+      cutout:'55%'
+    }
+  });
+}
+
+/* ===== Utilities ===== */
+function createProject(){
+  alert('Create Project — (demo) You can extend this function to open a modal.');
+}
+function inviteMember(){ alert('Invite member — (demo)'); }
+
+/* ===== Auto boot if logged in ===== */
+window.addEventListener('load', ()=>{
+  const user = localStorage.getItem('taskflow_user');
+  if(user){ bootApp(); } else {
+    // show login and hide topbar
+    document.getElementById('view-login').style.display='flex';
+    document.getElementById('app').style.display='none';
+    showTopbar(false);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TaskFlow — Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body onload="checkLogin()">
+
+  <nav class="navbar">
+    <div class="logo">🚀 TaskFlow</div>
+    <div class="nav-links">
+      <a href="dashboard.html" class="active">Dashboard</a>
+      <a href="projects.html">Projects</a>
+      <a href="team.html">Team</a>
+      <a href="#" onclick="logout()">Logout</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <h1>Welcome, <span id="userDisplay"></span> 👋</h1>
+    <div class="stats-grid">
+      <div class="card">📁 <h3>Projects</h3><p>5 Active</p></div>
+      <div class="card">✅ <h3>Tasks Completed</h3><p>42</p></div>
+      <div class="card">⏳ <h3>Pending</h3><p>8</p></div>
+    </div>
+  </main>
+
+</body>
+<script src="script.js"></script>
+</html>

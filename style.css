@@ -1,0 +1,84 @@
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+}
+
+/* Login Page */
+.login-header {
+  text-align: center;
+  margin-top: 30px;
+}
+.logo {
+  font-size: 2rem;
+  font-weight: bold;
+}
+.login-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 50px;
+}
+.login-box {
+  background: #fff;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  width: 300px;
+}
+.login-box input {
+  width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+}
+.login-box button {
+  background: #4a90e2;
+  color: #fff;
+  border: none;
+  padding: 10px;
+  width: 100%;
+  cursor: pointer;
+}
+.demo-credentials {
+  background: #eef5ff;
+  padding: 10px;
+  margin-bottom: 15px;
+  font-size: 0.9rem;
+}
+
+/* Navbar */
+.navbar {
+  background: #4a90e2;
+  padding: 10px;
+  display: flex;
+  justify-content: space-between;
+  color: #fff;
+}
+.nav-links a {
+  color: #fff;
+  margin-left: 15px;
+  text-decoration: none;
+}
+.nav-links .active {
+  text-decoration: underline;
+}
+
+/* Container & Cards */
+.container {
+  padding: 20px;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+  gap: 15px;
+}
+.card {
+  background: #fff;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+.card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
